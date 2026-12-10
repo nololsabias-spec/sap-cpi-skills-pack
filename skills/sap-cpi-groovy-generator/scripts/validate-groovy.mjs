@@ -55,6 +55,16 @@ export function stripStringLiterals(code) {
   let i = 0;
   while (i < code.length) {
     const ch = code[i];
+    // Slashy regex literal after an operator (=~, ==~, (, ',', =, !): a quote inside it ('([^']*)') must not open a string.
+    if (ch === '/' && !/[\/*\s]/.test(code[i + 1] || ' ') && /[~(,=!]\s*$/.test(out.slice(-6))) {
+      let j = i + 1;
+      while (j < code.length && code[j] !== '\n' && code[j] !== '/') j += code[j] === '\\' ? 2 : 1;
+      if (code[j] === '/') {
+        out += '/' + 'x'.repeat(j - i - 1) + '/';
+        i = j + 1;
+        continue;
+      }
+    }
     if (ch === '"' || ch === "'") {
       const triple = code.startsWith(ch.repeat(3), i);
       const q = triple ? ch.repeat(3) : ch;

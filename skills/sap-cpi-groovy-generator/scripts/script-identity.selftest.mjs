@@ -46,6 +46,8 @@ def Message processData(Message message) {
     for (String u : uris) { message.setProperty('Last', u) }
     for (String u : uris) { message.setProperty('First', u) }
     boolean ok = (prop('x') ?: '').toString().replaceAll(/[^0-9A-Za-z]/, '') != ''
+    def pair = 'k=\'v\'' =~ /([a-zA-Z0-9_]+)='([^']*)'/
+    while (pair.find()) { message.setProperty(pair.group(1), pair.group(2)) }
     def result = attList as List
     int limit = 10
     message.setProperty('Uris', uris.join(',') + limit + ok + result)
