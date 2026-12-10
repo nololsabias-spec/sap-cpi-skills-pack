@@ -43,3 +43,4 @@ O vía MCP: `cpi_restore_zip`. La restauración vuelve a poner los valores reale
 - No detecta identificadores de negocio sin contexto (por ejemplo, `sys_id` de ServiceNow en un Value Mapping): no son endpoints ni credenciales, pero pueden diferir entre entornos.
 - No detecta nombres propios en texto libre que no estén en `--terms`. Revisa los recuentos del informe.
 - Los metadatos estándar del adaptador (`cmdVariantUri`, `Vendor`) y los namespaces estándar (W3C, OMG, SAP, `xml.org`…) no se tocan.
+- Los accesos a atributos XML de Groovy (`nodo.@attr`) no se confunden con emails (LL-044). Los nombres de cliente dentro de **nombres de fichero** (p. ej. el `.edmx` de un canal OData) tampoco se detectan: no los copies a documentos.

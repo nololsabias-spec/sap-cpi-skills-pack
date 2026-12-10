@@ -152,7 +152,7 @@ const CHECKS = [
     args: ['--demo', '--json'],
     verify: (out) => {
       const data = JSON.parse(out);
-      return Array.isArray(data.leaks) && data.leaks.length === 0 && data.roundTripIdentical === true && data.mismatches.length === 0 && data.bucketsSanitized === true;
+      return Array.isArray(data.leaks) && data.leaks.length === 0 && data.roundTripIdentical === true && data.mismatches.length === 0 && data.bucketsSanitized === true && data.groovyAttributesIntact === true;
     }
   },
   {

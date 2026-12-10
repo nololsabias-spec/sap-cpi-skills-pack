@@ -200,7 +200,8 @@ export function sanitizeText(text, { reg, path: entryPath = '', enabled, terms =
 
   // 5. emails
   if (on('emails')) {
-    t = t.replace(/\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)\b/g, (all, domain) => {
+    // the local part must not end with '.': Groovy attribute access (`node.@attr.text()`) is code, not an email
+    t = t.replace(/\b[A-Za-z0-9._%+-]*[A-Za-z0-9_%+-]@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)\b/g, (all, domain) => {
       if (isStandardHost(domain) || !/\.[A-Za-z]{2,24}$/.test(domain) || isAliasLike(all)) return all;
       bump('emails');
       return reg.get('email', all);

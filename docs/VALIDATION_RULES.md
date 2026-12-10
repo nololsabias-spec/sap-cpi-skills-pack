@@ -31,6 +31,7 @@ Aplicadas por `inspect-iflow-zip.mjs` y `build-cpi-package.mjs`:
 | `PRIV-001` | `CRITICAL` | **Redacción de `.prop`** | Los valores de `parameters.prop` (y de cualquier `.prop` salvo `metainfo.prop`) se devuelven como `[REDACTED]` en `extractBundleFile` y `diff-iflow-zip`, y como `{{key}}` en Postman/OpenAPI. Solo se muestran con opt-in explícito (`showPropValues` / `--resolve-params`). |
 | `PRIV-002` | `INFO` | **Limpieza reversible** | `sanitize-iflow-zip.mjs` / `cpi_sanitize_zip` sustituye endpoints, emails, IPv4, URNs privados, alias de credenciales, secretos, valores de `.prop`, nombres de bucket (`s3://` y literales junto a un nombre con `bucket`, alias `bucket-NNN.sanitized.invalid`, LL-039) y `--terms` por alias consistentes. El mapa local (`*.sanitize-map.json`, permisos 0600, en `.gitignore`) permite `--restore`. |
 | `SANITIZED-001` | `CRITICAL` | **Bundle con alias de limpieza** | El inspector (−40) y `build-cpi-package.mjs` (error) detectan `*.sanitized.invalid`, `SANITIZED_{CRED,PARAM,SECRET,TERM}_NNN` o `urn:sanitized:`. El bundle fallaría en el tenant: hay que restaurarlo antes de importarlo. |
+| `SANITIZE-EMAIL-001` | `HIGH` | **Email falso en código Groovy** | El limpiador no trata como email un acceso a atributo (`nodo.@attr.text()`): la parte local no puede terminar en `.`. Cubierto por el demo de `sanitize-iflow-zip.mjs` (`groovyAttributesIntact`) y `verify-all.mjs`. |
 
 ---
 
