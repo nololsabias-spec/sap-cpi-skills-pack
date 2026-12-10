@@ -147,6 +147,15 @@ const CHECKS = [
     }
   },
   {
+    skill: 'sap-cpi-zip-inspector (reglas de modelado: IFLW-014/015/016/017)',
+    script: 'skills/sap-cpi-zip-inspector/scripts/modeling-rules.selftest.mjs',
+    args: [],
+    verify: (out) => {
+      const d = JSON.parse(out);
+      return d.plainEndFlagged && d.noChannelFlagged && d.versionMismatchFlagged && d.danglingFlagged && d.goodClean;
+    }
+  },
+  {
     skill: 'sap-cpi-zip-inspector (Reversible Sanitizer)',
     script: 'skills/sap-cpi-zip-inspector/scripts/sanitize-iflow-zip.mjs',
     args: ['--demo', '--json'],

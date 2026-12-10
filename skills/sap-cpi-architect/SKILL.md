@@ -54,6 +54,13 @@ Generate the complete BPMN 2.0 XML implementing every step of the plan following
 - All synchronous `ExternalCall` tasks must declare an explicit `timeout` property (e.g., `60000`).
 - Every Script Task must reference `<ifl:property key="scriptFunction" value="processData"/>` and `<ifl:property key="script" value="<fileName>"/>`.
 - Must include `<bpmndi:BPMNDiagram>` coordinates so the SAP CPI Web UI editor renders the diagram cleanly.
+- **Reglas de modelado al editar o generar un `.iflw` (LL-045)**:
+  - Un Exception Subprocess empieza con Error Start y termina solo en **Error End** o **End Message** (nunca un End normal); un camino lineal es lo más seguro. Para decidir entre reintentar y terminar, relanza la excepción en un script antes del End Message.
+  - Todo paso Request-Reply/Send necesita su canal. **No inventes** versiones de adaptador ni valores internos (`operation`, versión SFTP receiver…): clona un canal del mismo bundle o pide al usuario que lo cree en el editor y te devuelva el zip.
+  - El protocolo del adaptador OData (V2/V4) debe coincidir con la ruta del servicio; para pasar de V2 a V4 se crea el canal nuevo, no se cambia la dirección.
+  - Si refactorizas un script previo a un mapping, compara su salida con la original en la entrada del mapping y conserva los nodos que exige el XSD destino.
+  - Entrega los scripts nuevos sueltos, con nombre nuevo y la lista exacta que el usuario debe subir; no repuntes pasos existentes a scripts que aún no estén en la colección desplegada (`scriptUrl is null`).
+  - Tras editar a mano, recalcula el diagrama (pools que contienen sus figuras, sin solapes, sin figuras huérfanas) y ejecuta `inspect-iflow-zip.mjs` (`IFLW-014` a `IFLW-017`).
 - **Patrones Opcionales para *Handlers* Transversales Reutilizables**:
   - **Handler Centralizado de Errores y Observabilidad (`ProcessDirect` -> `Parallel Multicast`)**:
     - Recibe un sobre XML de error vía `ProcessDirect` (`{{PD_address}}`) desde los `Exception Subprocess` de otros iFlows, respaldado por un XSD tolerante donde todos los campos son `minOccurs="0" nillable="true"` (incluyendo `Environment`, `InterfaceName`, `InterfaceDescription`, `ObjectID`, `ExceptionMessage`, `OriginalMessageProcessingLogID`, `SAP_MessageProcessingLogID`, `SAP_MplCorrelationId` y banderas como `SendBody`).

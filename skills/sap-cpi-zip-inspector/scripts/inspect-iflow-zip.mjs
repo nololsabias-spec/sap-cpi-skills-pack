@@ -364,6 +364,70 @@ export function analyzeIflwLocally(iflwXml) {
     }
   }
 
+
+  // 5k. Exception Subprocess that ends in a plain End event (IFLW-014): CPI only accepts Error End or End Message.
+  const exceptionSubprocessBadEnd = [];
+  {
+    const spRx = /<bpmn2:subProcess\b([^>]*)>([\s\S]*?)<\/bpmn2:subProcess>/gi;
+    let sp;
+    while ((sp = spRx.exec(iflwXml)) !== null) {
+      if (!/ErrorEventSubProcessTemplate/.test(sp[2] || '')) continue;
+      const spAttrs = parseXmlAttributes(sp[1]);
+      const endRx = /<bpmn2:endEvent\b([^>]*)>([\s\S]*?)<\/bpmn2:endEvent>/gi;
+      let en;
+      while ((en = endRx.exec(sp[2])) !== null) {
+        if (!/<bpmn2:(errorEventDefinition|messageEventDefinition)\b/i.test(en[2])) {
+          const enAttrs = parseXmlAttributes(en[1]);
+          exceptionSubprocessBadEnd.push({ subProcess: spAttrs.id || 'SubProcess', id: enAttrs.id || 'EndEvent', name: enAttrs.name || enAttrs.id || 'End' });
+        }
+      }
+    }
+  }
+
+  // 5l. Request-Reply / Send step with no channel drawn to a receiver (IFLW-015): "does not have outgoing message flow".
+  const externalCallsWithoutChannel = [];
+  {
+    const stRx = /<bpmn2:serviceTask\b([^>]*)>([\s\S]*?)<\/bpmn2:serviceTask>/gi;
+    let st;
+    while ((st = stRx.exec(iflwXml)) !== null) {
+      if (!/<key>activityType<\/key>\s*<value>ExternalCall<\/value>/.test(st[2])) continue;
+      const stAttrs = parseXmlAttributes(st[1]);
+      if (stAttrs.id && !messageFlowsByRef.has(stAttrs.id)) externalCallsWithoutChannel.push({ id: stAttrs.id, name: stAttrs.name || stAttrs.id });
+    }
+  }
+
+  // 5m. OData adapter whose protocol does not match the service path (IFLW-016): a V2 adapter on an odata4 address
+  //     fails at runtime with "Invalid or missing namespace for 'Schema'"; a V4 adapter on a V2 path fails the same way.
+  const odataVersionMismatch = [];
+  {
+    const flowRx = /<bpmn2:messageFlow\b([^>]*)>([\s\S]*?)<\/bpmn2:messageFlow>/gi;
+    let fl;
+    while ((fl = flowRx.exec(iflwXml)) !== null) {
+      const flAttrs = parseXmlAttributes(fl[1]);
+      const props = readChannelProps(fl[2] || '');
+      const prop = (k) => (props.find((x) => x.key === k) || {}).val || '';
+      const protocol = prop('MessageProtocol');
+      const address = prop('address') || prop('httpAddressWithoutQuery');
+      if (/^OData V2$/i.test(protocol) && /\/odata4\//i.test(address)) {
+        odataVersionMismatch.push({ id: flAttrs.id || 'MessageFlow', name: flAttrs.name || flAttrs.id || 'Channel', protocol, issue: 'adaptador V2 con una dirección odata4 (V4)' });
+      } else if (/^OData V4$/i.test(protocol) && /\/sap\/opu\/odata\//i.test(address)) {
+        odataVersionMismatch.push({ id: flAttrs.id || 'MessageFlow', name: flAttrs.name || flAttrs.id || 'Channel', protocol, issue: 'adaptador V4 con una dirección /sap/opu/odata/ (V2)' });
+      }
+    }
+  }
+
+  // 5n. Diagram (BPMNShape / BPMNEdge) pointing to an element that no longer exists (IFLW-017).
+  const diagramDanglingRefs = [];
+  {
+    const diagramStart = iflwXml.search(/<bpmndi:BPMNDiagram\b/i);
+    if (diagramStart > 0) {
+      const modelIds = new Set([...iflwXml.slice(0, diagramStart).matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]));
+      for (const m of iflwXml.slice(diagramStart).matchAll(/<bpmndi:BPMN(?:Shape|Edge)\b[^>]*\bbpmnElement="([^"]+)"/g)) {
+        if (!modelIds.has(m[1])) diagramDanglingRefs.push(m[1]);
+      }
+    }
+  }
+
   const channelsCount = (iflwXml.match(/<bpmn2:messageFlow\b/gi) || []).length;
   const routersCount = (iflwXml.match(/<bpmn2:exclusiveGateway\b/gi) || []).length;
   const groovyCalls = properties.filter(
@@ -418,6 +482,10 @@ export function analyzeIflwLocally(iflwXml) {
     routersWithoutDefaultRoute,
     odataQueryWithoutDollar,
     orphanLocalProcesses,
+    exceptionSubprocessBadEnd,
+    externalCallsWithoutChannel,
+    odataVersionMismatch,
+    diagramDanglingRefs,
     bareHostsNotExternalized,
     secretHeadersNotDeleted,
     basicAuthChannels,
@@ -611,6 +679,10 @@ export function inspectBundle(inputPathOrDemo, extractDir = null, options = {}) 
         routersWithoutDefaultRoute: [],
         odataQueryWithoutDollar: [],
         orphanLocalProcesses: [],
+        exceptionSubprocessBadEnd: [],
+        externalCallsWithoutChannel: [],
+        odataVersionMismatch: [],
+        diagramDanglingRefs: [],
         basicAuthChannels: [],
         csrfDisabledChannels: [],
         contentModifiersReadingBodyToProperty: [],
@@ -640,6 +712,10 @@ export function inspectBundle(inputPathOrDemo, extractDir = null, options = {}) 
         routersWithoutDefaultRoute: [],
         odataQueryWithoutDollar: [],
         orphanLocalProcesses: [],
+        exceptionSubprocessBadEnd: [],
+        externalCallsWithoutChannel: [],
+        odataVersionMismatch: [],
+        diagramDanglingRefs: [],
         basicAuthChannels: [],
         csrfDisabledChannels: [],
         contentModifiersReadingBodyToProperty: [],
@@ -1250,6 +1326,14 @@ if (isMain) {
         (h.secretHeadersNotDeleted || []).forEach((s) => console.log(`   - [AVISO] ${s.header}: ningún Content Modifier la borra; con el trace activado se ve en el monitor`));
         console.log(`5j. Parámetros configurados que el iFlow no usa: ${(h.unusedParameters || []).length} detectado(s)`);
         (h.unusedParameters || []).forEach((k) => console.log(`   - [AVISO] ${k}: está en parameters.prop pero el .iflw no lo referencia; quítalo o vuelve a enlazarlo`));
+        console.log(`5k. Exception Subprocess con un End normal (solo vale Error End o End Message): ${(h.exceptionSubprocessBadEnd || []).length} detectado(s)`);
+        (h.exceptionSubprocessBadEnd || []).forEach((e) => console.log(`   - [ALTA] ${e.name} (${e.id}) en ${e.subProcess}: cámbialo por End Message o Error End`));
+        console.log(`5l. Pasos Request-Reply/Send sin canal dibujado hacia un receptor: ${(h.externalCallsWithoutChannel || []).length} detectado(s)`);
+        (h.externalCallsWithoutChannel || []).forEach((e) => console.log(`   - [ALTA] ${e.name} (${e.id}): "does not have outgoing message flow"`));
+        console.log(`5m. Adaptador OData con versión distinta de la ruta del servicio: ${(h.odataVersionMismatch || []).length} detectado(s)`);
+        (h.odataVersionMismatch || []).forEach((o) => console.log(`   - [ALTA] Canal ${o.name} (${o.id}): ${o.issue}; borra el canal y créalo con el protocolo correcto`));
+        console.log(`5n. Diagrama con figuras o flechas de elementos que ya no existen: ${(h.diagramDanglingRefs || []).length} detectado(s)`);
+        (h.diagramDanglingRefs || []).forEach((r) => console.log(`   - [MEDIA] ${r}`));
         if (report.heuristics.referencedScriptCollections?.length > 0 || report.heuristics.referencedScripts?.length > 0) {
           console.log(`6. Dependencias de Scripts:`);
           if (report.heuristics.referencedScriptCollections?.length > 0) {
