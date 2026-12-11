@@ -44,9 +44,14 @@ const iflw = ({ bad }) => `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn2:definitions>
 `;
 
+// A mapping that imports a function script (IFLW-018) and a Splitter with a tokenValue (LL-047).
+const mmap = '<xiObj><lnkRole role="UsedFuncLib"><lnk><key typeID="gsh" version="1.1"><elem>helper.groovy</elem><elem>src/main/resources/script</elem></key></lnk></lnkRole></xiObj>';
+
 const bundle = (bad) => createZipBuffer([
   { path: 'META-INF/MANIFEST.MF', content: manifest },
-  { path: 'src/main/resources/scenarioflows/integrationflow/Flow.iflw', content: iflw({ bad }) }
+  { path: 'src/main/resources/scenarioflows/integrationflow/Flow.iflw', content: iflw({ bad }).replace('</bpmn2:process>', '<bpmn2:callActivity id="Split_1" name="Split"><bpmn2:extensionElements><ifl:property><key>tokenValue</key><value>/Root/Item</value></ifl:property></bpmn2:extensionElements></bpmn2:callActivity></bpmn2:process>') },
+  { path: 'src/main/resources/mapping/Map.mmap', content: mmap },
+  ...(bad ? [] : [{ path: 'src/main/resources/script/helper.groovy', content: 'def x = 1\n' }])
 ], { date: new Date(2020, 0, 1) });
 
 const bad = inspectBundle(bundle(true), null, { sourceName: 'bad.zip' }).heuristics;
@@ -57,6 +62,9 @@ console.log(JSON.stringify({
   noChannelFlagged: bad.externalCallsWithoutChannel.map((x) => x.id).sort().join() === 'Task_C',
   versionMismatchFlagged: bad.odataVersionMismatch.length === 2,
   danglingFlagged: bad.diagramDanglingRefs.join() === 'Task_Gone',
+  funcLibMissingFlagged: bad.manifestIssues.some((x) => x.includes('IFLW-018') && x.includes('helper.groovy')),
+  tokenValueNotCredential: ![...good.hardcodedSensitivePatterns, ...bad.hardcodedSensitivePatterns].some((x) => x.key === 'tokenValue'),
+  funcLibPresentClean: !good.manifestIssues.some((x) => x.includes('IFLW-018')),
   goodClean: good.exceptionSubprocessBadEnd.length === 0 && good.externalCallsWithoutChannel.length === 0 &&
     good.odataVersionMismatch.length === 0 && good.diagramDanglingRefs.length === 0
 }));

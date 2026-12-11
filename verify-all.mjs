@@ -147,12 +147,12 @@ const CHECKS = [
     }
   },
   {
-    skill: 'sap-cpi-zip-inspector (reglas de modelado: IFLW-014/015/016/017)',
+    skill: 'sap-cpi-zip-inspector (reglas de modelado: IFLW-014/015/016/017/018)',
     script: 'skills/sap-cpi-zip-inspector/scripts/modeling-rules.selftest.mjs',
     args: [],
     verify: (out) => {
       const d = JSON.parse(out);
-      return d.plainEndFlagged && d.noChannelFlagged && d.versionMismatchFlagged && d.danglingFlagged && d.goodClean;
+      return d.plainEndFlagged && d.noChannelFlagged && d.versionMismatchFlagged && d.danglingFlagged && d.funcLibMissingFlagged && d.tokenValueNotCredential && d.funcLibPresentClean && d.goodClean;
     }
   },
   {

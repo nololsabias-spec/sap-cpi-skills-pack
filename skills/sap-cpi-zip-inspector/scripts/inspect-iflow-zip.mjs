@@ -136,7 +136,8 @@ export function analyzeIflwLocally(iflwXml) {
 
     // 3. Hardcoded sensitive credentials or URLs without {{externalized}} syntax
     if (val && !val.includes('{{') && !val.includes('}}')) {
-      if (keyLower.includes('password') || keyLower.includes('secret') || keyLower.includes('token') || keyLower.includes('apikey')) {
+      // 'tokenValue' is the delimiter of a Splitter step, not a credential (LL-047).
+      if ((keyLower.includes('password') || keyLower.includes('secret') || (keyLower.includes('token') && keyLower !== 'tokenvalue') || keyLower.includes('apikey'))) {
         hardcodedSensitivePatterns.push({
           key: prop.key,
           val: '****** (Detectado en texto plano)',
@@ -663,6 +664,20 @@ export function inspectBundle(inputPathOrDemo, extractDir = null, options = {}) 
   const sanitizedPaths = findSanitizedEntries(entries);
   if (sanitizedPaths.length > 0) {
     manifestIssues.push(`CRÍTICO [SANITIZED-001]: ${sanitizedPaths.length} archivo(s) contienen alias de limpieza (SANITIZED_*, *.sanitized.invalid, urn:sanitized:*). Es una copia limpiada para la IA: ejecuta 'sanitize-iflow-zip.mjs --restore <zip> --map <mapa>' antes de importarla en SAP CPI.`);
+  }
+
+  // IFLW-018: a message mapping imports a function script (UsedFuncLib) that the bundle does not contain.
+  {
+    const scriptNames = new Set(groovyScripts.map((g) => path.basename(g.path).toLowerCase()));
+    const missingFuncLibs = new Set();
+    for (const mm of messageMappings) {
+      for (const m of (mm.text || '').matchAll(/<key typeID="gsh"[^>]*><elem>([^<]+\.(?:groovy|gsh))<\/elem>/gi)) {
+        if (!scriptNames.has(m[1].toLowerCase())) missingFuncLibs.add(m[1]);
+      }
+    }
+    if (missingFuncLibs.size > 0) {
+      manifestIssues.push(`CRÍTICO [IFLW-018]: un message mapping usa ${missingFuncLibs.size} script(s) de funciones que no están en el paquete (${[...missingFuncLibs].join(', ')}). La importación o el mapping fallarán: añade el script a src/main/resources/script/.`);
+    }
   }
 
   const groovyAuditResults = groovyScripts.map((g) => lintGroovyScript(g.text || '', g.name));
