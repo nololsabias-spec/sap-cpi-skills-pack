@@ -63,7 +63,7 @@ La carpeta `shared/` y `mcp-server.mjs` se ubican al mismo nivel jerárquico que
 │   ├── rules/sap-cpi-privacy-sanitize.md    # Regla de limpieza reversible de bundles reales
 │   ├── rules/sap-cpi-code-documentation.md  # Estándar de documentación de Groovy y XSLT
 │   ├── shared/*.mjs                         # Motores nativos ZIP, PDF 1.4, XML, regex y sanitizador
-│   └── skills/<skill-name>/scripts/*.mjs    # Las 8 skills y sus motores CLI
+│   └── skills/<skill-name>/scripts/*.mjs    # Las 9 skills y sus motores CLI
 ├── .claude/                                 # Simétrico a .agents/ para Claude Code
 ├── .cursor/
 │   ├── mcp.json                             # Registro automático del servidor MCP en Cursor
@@ -78,13 +78,13 @@ La carpeta `shared/` y `mcp-server.mjs` se ubican al mismo nivel jerárquico que
 
 Gracias a este diseño híbrido:
 1. **Las Skills y Reglas (`.agents/skills`, `AGENTS.md`, `.cursor/rules`, `.github/copilot-instructions.md`)** proporcionan la metodología arquitectónica (los 3 pasos de diseño, el *Clarification Gate* previo y el protocolo de aprendizaje continuo).
-2. **El Servidor MCP Local (`mcp-server.mjs`)** permite que el IDE invoque las 22 herramientas de validación y empaquetado directamente por JSON-RPC 2.0 sobre `stdin`/`stdout` en local, sin abrir puertos de red y sin pedir confirmación de terminal en cada comando. Valida los argumentos contra `inputSchema` (`-32602`), responde `-32700`/`-32600` ante JSON o peticiones inválidas y restringe las rutas a `CPI_MCP_ROOT`, que `setup-skills.mjs --mcp` escribe en `env` de cada `mcp.json` generado.
+2. **El Servidor MCP Local (`mcp-server.mjs`)** permite que el IDE invoque las 23 herramientas de validación y empaquetado directamente por JSON-RPC 2.0 sobre `stdin`/`stdout` en local, sin abrir puertos de red y sin pedir confirmación de terminal en cada comando. Valida los argumentos contra `inputSchema` (`-32602`), responde `-32700`/`-32600` ante JSON o peticiones inválidas y restringe las rutas a `CPI_MCP_ROOT`, que `setup-skills.mjs --mcp` escribe en `env` de cada `mcp.json` generado.
 
 ---
 
 ## 3. Anatomía de cada Skill
 
-Cada una de las 8 skills en `skills/<nombre-skill>/` sigue una estructura estandarizada de 3 capas:
+Cada una de las 9 skills en `skills/<nombre-skill>/` sigue una estructura estandarizada de 3 capas:
 
 1. **`SKILL.md` (Instrucciones Operativas del Agente):**
    - Frontmatter YAML con `name` y `description` optimizados para activación automática por contexto.

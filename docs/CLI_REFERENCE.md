@@ -7,7 +7,7 @@ Todos los scripts requieren **Node.js `>= 18.0.0`** y devuelven código de salid
 ## 1. Utilidades Globales
 
 ### 1.1. `setup-skills.mjs` (Instalador Universal Multi-IDE + Servidor MCP Local)
-Copia las 8 skills, `shared/`, `rules/` y `mcp-server.mjs`, y genera los archivos de reglas y configuración MCP para cada IDE o Agente IA.
+Copia las 9 skills, `shared/`, `rules/` y `mcp-server.mjs`, y genera los archivos de reglas y configuración MCP para cada IDE o Agente IA.
 
 ```bash
 node setup-skills.mjs [--target <directorio>] [--agent all|both|antigravity|claude|codex|cursor|copilot|windsurf|cline] [--mcp]
@@ -20,11 +20,11 @@ node setup-skills.mjs [--target <directorio>] [--agent all|both|antigravity|clau
 | `--mcp` | Registra automáticamente el servidor MCP local (`node <ruta-absoluta>/.agents/mcp-server.mjs`) en `.mcp.json` y `.cursor/mcp.json`, y con `${workspaceFolder}/.agents/mcp-server.mjs` en `.vscode/mcp.json`. La ruta absoluta evita `CONNECTION_CLOSED` cuando el IDE se abre desde una subcarpeta (Claude Code hereda el `.mcp.json` de carpetas padre). |
 
 ### 1.1b. `mcp-server.mjs` (Servidor MCP Local `stdio` JSON-RPC 2.0)
-Expone los 22 motores deterministas (incluidos `cpi_sanitize_zip` y `cpi_restore_zip`) como herramientas MCP (`tools/list`, `tools/call`) y las 8 `SKILL.md` como recursos y prompts MCP (`resources/list`, `prompts/list`).
+Expone los 23 motores deterministas (incluidos `cpi_sanitize_zip` y `cpi_restore_zip`) como herramientas MCP (`tools/list`, `tools/call`) y las 8 `SKILL.md` como recursos y prompts MCP (`resources/list`, `prompts/list`).
 
 ```bash
 node mcp-server.mjs              # Modo servidor stdio (invocado automáticamente por el IDE)
-node mcp-server.mjs --self-test  # Autoverificación de las 22 tools y 9 resources MCP
+node mcp-server.mjs --self-test  # Autoverificación de las 23 tools y 10 resources MCP
 ```
 
 **Raíces de ficheros permitidas (seguridad)**: toda ruta recibida por una herramienta MCP debe estar dentro de una raíz permitida; si no, la llamada devuelve error.
@@ -63,7 +63,7 @@ node skills/sap-cpi-zip-inspector/scripts/inspect-iflow-zip.mjs <archivo.zip | a
 - `--extract-dir <carpeta>`: Extrae físicamente todos los recursos internos del `.zip` en la carpeta indicada.
 - `--show-prop-values`: Muestra los valores reales de los archivos `.prop` (por defecto se redactan como `[REDACTED]` por privacidad).
 - `--json`: Devuelve el inventario de archivos, hallazgos de auditoría y `availableRemediations` en formato JSON.
-- Avisos que no restan score (LL-041): `unusedParameters` (`IFLW-011`), `bareHostsNotExternalized` (`IFLW-012`), `secretHeadersNotDeleted` (`IFLW-013`) y `nameIdMismatch` (`MANIFEST-NAME-ID`), en consola y en el JSON.
+- Avisos que no restan score (LL-041): `unusedParameters` (`IFLW-011`), `bareHostsNotExternalized` (`IFLW-012`), `secretHeadersNotDeleted` (`IFLW-013`) `nameIdMismatch` (`MANIFEST-NAME-ID`) y `namingConventions` (`IFLW-014`), en consola y en el JSON.
 
 ---
 
@@ -242,6 +242,15 @@ node skills/sap-cpi-xsd-studio/scripts/simulate-mmap.mjs --demo [--json]
 
 ---
 
+### 2.8. `check-naming.mjs` (`sap-cpi-naming-conventions`)
+Comprueba nombres contra las Naming Conventions del equipo.
+```bash
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs --kind <tipo> --name "<nombre>" [--iflow "<NombreIflow>"] [--json]
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs <bundle.zip|file.iflw> [--json]
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs --demo [--json]
+```
+Tipos: `package`, `iflow`, `script-collection`, `participant`, `channel`, `mapping`, `value-mapping`, `script`, `router`, `schema`, `header`, `property`, `component`, `security`, `jdbc`, `variable`. En modo bundle solo lee nombres (nunca valores de `.prop`).
+
 ### 2.7. `pack-mock-suite.mjs` (`sap-cpi-mock-data-generator`)
 Valida la sintaxis XML/JSON de múltiples payloads de prueba, comprueba que compartan los mismos valores en sus campos de correlación de negocio y empaqueta la suite en un archivo `.zip`.
 
@@ -352,6 +361,7 @@ Cuando el servidor `mcp-server.mjs` está activo (arrancado por el IDE o cliente
 | `cpi_simulate_mmap` | `sap-cpi-xsd-studio` | Simula la ejecución local de un mapeo `.mmap` con payload XML o JSON, cabeceras y propiedades Exchange. |
 | `cpi_validate_xslt` | `sap-cpi-xslt-studio` | Valida hojas de estilo XSLT 1.0 (Xalan) o 2.0/3.0 (Saxon-HE) y funciones del Exchange CPI. |
 | `cpi_test_regex` | `sap-cpi-regex-studio` | Evalúa expresiones regulares contra ReDoS y genera expresiones Apache Camel Simple. |
+| `cpi_check_naming` | `sap-cpi-naming-conventions` | Comprueba nombres de artefactos contra las Naming Conventions (tipo + nombre) o audita los nombres de un bundle `.zip`/`.iflw`. Solo lee nombres. |
 | `cpi_pack_mock_suite` | `sap-cpi-mock-data-generator` | Valida contratos y correlaciones de foreign keys entre múltiples payloads y empaqueta suite de prueba en `.zip`. |
 | `cpi_build_package` | `sap-cpi-architect` | Construye paquetes OSGi `.zip` (iFlow + Script Collection) con MANIFEST.MF en raíz plegado a 72 bytes. |
 | `cpi_clone_bundle` | `sap-cpi-architect` | Clona y adapta iFlows existentes, inyecta recursos o actualiza Script Collections. |

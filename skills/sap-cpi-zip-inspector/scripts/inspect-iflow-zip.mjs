@@ -11,6 +11,7 @@ import { isMainModule } from '../../../shared/cli-utils.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readZipEntries, createZipBuffer, resolveInside, redactPropText } from '../../../shared/zip-utils.mjs';
+import { checkBundle as checkBundleNaming } from '../../sap-cpi-naming-conventions/scripts/check-naming.mjs';
 import { writeAuditPdfFile } from '../../../shared/pdf-utils.mjs';
 import { refoldManifest } from '../../../shared/manifest-utils.mjs';
 import { findSanitizedEntries } from '../../../shared/cpi-sanitizer.mjs';
@@ -672,6 +673,20 @@ export function inspectBundle(inputPathOrDemo, extractDir = null, options = {}) 
       heuristics.unusedParameters = [...new Set(keys)].filter((k) => !used.has(k));
     }
   }
+  // IFLW-014: names against the team naming conventions (advisory, never changes the score).
+  // Only artifact, step, file, header, property and variable names are read, never parameter values.
+  heuristics.namingConventions = null;
+  try {
+    const naming = checkBundleNaming(entries);
+    const byRule = new Map();
+    for (const r of naming.results) for (const f of r.findings) byRule.set(f.id, (byRule.get(f.id) || 0) + 1);
+    heuristics.namingConventions = {
+      total: naming.total, high: naming.high, medium: naming.medium, low: naming.low,
+      byRule: [...byRule].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count)
+    };
+  } catch {
+    heuristics.namingConventions = null;
+  }
   // MANIFEST-NAME-ID: the name shown in the package differs from the artifact ID. The ID cannot be renamed in CPI.
   {
     const id = String(manifestData.symbolicName || '').split(';')[0].trim();
@@ -1250,6 +1265,11 @@ if (isMain) {
         (h.secretHeadersNotDeleted || []).forEach((s) => console.log(`   - [AVISO] ${s.header}: ningún Content Modifier la borra; con el trace activado se ve en el monitor`));
         console.log(`5j. Parámetros configurados que el iFlow no usa: ${(h.unusedParameters || []).length} detectado(s)`);
         (h.unusedParameters || []).forEach((k) => console.log(`   - [AVISO] ${k}: está en parameters.prop pero el .iflw no lo referencia; quítalo o vuelve a enlazarlo`));
+        if (h.namingConventions) {
+          const nc = h.namingConventions;
+          console.log(`5k. Convenciones de nomenclatura: ${nc.total} aviso(s) (MEDIUM ${nc.medium} · LOW ${nc.low})${nc.total ? ' — detalle: node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs <bundle.zip>' : ''}`);
+          nc.byRule.slice(0, 5).forEach((r) => console.log(`   - [AVISO] ${r.id}: ${r.count}`));
+        }
         if (report.heuristics.referencedScriptCollections?.length > 0 || report.heuristics.referencedScripts?.length > 0) {
           console.log(`6. Dependencias de Scripts:`);
           if (report.heuristics.referencedScriptCollections?.length > 0) {

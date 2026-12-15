@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Suite de Auto-Verificación de las 8 Skills y Scripts de SAP CPI
+ * Suite de Auto-Verificación de las 9 Skills y Scripts de SAP CPI
  * Ejecuta las pruebas deterministas de cada módulo y verifica que todas las validaciones pasen al 100%.
  */
 import { moduleDir } from './shared/cli-utils.mjs';
@@ -197,7 +197,7 @@ const CHECKS = [
     args: [],
     verify: (out) => {
       const data = JSON.parse(out);
-      return data.pastedFlagged && data.ownFileClean && data.duplicatedCloseFlagged && data.legacyHeaderFlagged &&
+      return data.pastedFlagged && data.ownFileClean && data.duplicatedCloseFlagged && data.legacyHeaderFlagged && data.sleepFlagged && data.noSleepClean &&
         data.pasteDuplicateFlagged && data.pasteMissingDeclFlagged && data.goodVarsClean;
     }
   },
@@ -239,12 +239,30 @@ const CHECKS = [
     }
   },
   {
-    skill: 'mcp-server.mjs (Local JSON-RPC 2.0 MCP Server - 22 Tools)',
+    skill: 'sap-cpi-naming-conventions',
+    script: 'skills/sap-cpi-naming-conventions/scripts/check-naming.mjs',
+    args: ['--demo', '--json'],
+    verify: (out) => {
+      const data = JSON.parse(out);
+      const bad = (n) => data.results.find((r) => r.name === n);
+      return (
+        data.valid === 16 && data.invalid === 7 &&
+        bad('prices flow')?.findings.some((f) => f.id === 'NAME-020') &&
+        bad('script1.groovy')?.findings.some((f) => f.id === 'NAME-002') &&
+        bad('Schema Valid')?.findings.some((f) => f.id === 'NAME-090') &&
+        bad('last_sys_id')?.findings.some((f) => f.id === 'NAME-110') &&
+        bad('Global_ERP_Last_RunId')?.findings.some((f) => f.id === 'NAME-150') &&
+        data.results.find((r) => r.kind === 'package' && r.name === 'Global_ProductsCDC_v1')?.id === 'GlobalProductsCDCv1'
+      );
+    }
+  },
+  {
+    skill: 'mcp-server.mjs (Local JSON-RPC 2.0 MCP Server - 23 Tools)',
     script: 'mcp-server.mjs',
     args: ['--self-test', '--json'],
     verify: (out) => {
       const data = JSON.parse(out);
-      return data.valid === true && data.toolsCount === 22 && data.sampleToolCallOk === true;
+      return data.valid === true && data.toolsCount === 23 && data.sampleToolCallOk === true;
     }
   }
 ];

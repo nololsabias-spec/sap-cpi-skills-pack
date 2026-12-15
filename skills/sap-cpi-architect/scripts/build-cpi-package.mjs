@@ -17,6 +17,7 @@ import { analyzeIflwLocally } from '../../sap-cpi-zip-inspector/scripts/inspect-
 import { lintGroovyScript } from '../../sap-cpi-groovy-generator/scripts/validate-groovy.mjs';
 import { validateXsdForSapCpi } from '../../sap-cpi-xsd-studio/scripts/validate-xsd.mjs';
 import { validateMmapForSapCpi } from '../../sap-cpi-xsd-studio/scripts/build-mmap.mjs';
+import { checkName as checkNamingConvention } from '../../sap-cpi-naming-conventions/scripts/check-naming.mjs';
 
 export const IFLOW_IMPORT_PACKAGE = [
   'com.sap.esb.application.services.cxf.interceptor', 'com.sap.esb.security',
@@ -194,6 +195,21 @@ export function validateAndBuildCpiBundles(spec, baseDir = process.cwd()) {
   const safeIflowName = sanitizeBundleName(spec.iflowName);
   const hasScripts = Array.isArray(spec.groovyScripts) && spec.groovyScripts.length > 0;
   const safeScName = hasScripts ? sanitizeBundleName(spec.scriptCollectionName || `SC_${safeIflowName}`) : null;
+
+  // Naming conventions (advisory): the generated names must follow the team patterns; never blocks the build.
+  {
+    const namingChecks = [['iflow', safeIflowName]];
+    if (safeScName) namingChecks.push(['script-collection', safeScName]);
+    for (const g of hasScripts ? spec.groovyScripts : []) {
+      if (g && typeof g.fileName === 'string') namingChecks.push(['script', g.fileName]);
+    }
+    for (const [kind, nm] of namingChecks) {
+      const r = checkNamingConvention(kind, nm);
+      for (const f of r.findings.filter((x) => x.severity !== 'LOW' || kind !== 'script')) {
+        warnings.push(`[Naming: ${kind} ${nm}] ${f.id} ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ''}`);
+      }
+    }
+  }
 
   // 1. Validate BPMN2 .iflw XML
   const rawIflw =

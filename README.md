@@ -1,6 +1,6 @@
 # SAP CPI Skills & Deterministic Validation Pack (`sap-cpi-skills-pack`)
 
-Suite modular de **8 Skills especializadas para Agentes IA** y **herramientas CLI de validación estática, auditoría de arquitectura, inferencia de esquemas y empaquetado OSGi (`.zip`)** para **SAP Cloud Integration (SAP Integration Suite / CPI)**.
+Suite modular de **9 Skills especializadas para Agentes IA** y **herramientas CLI de validación estática, auditoría de arquitectura, inferencia de esquemas y empaquetado OSGi (`.zip`)** para **SAP Cloud Integration (SAP Integration Suite / CPI)**.
 
 Construido íntegramente con módulos nativos de **Node.js (`v18+`) sin dependencias externas** (`node:fs`, `node:zlib`, `node:path`), permitiendo ejecutar validaciones deterministas, auditorías de código y generación de paquetes importables en SAP CPI tanto a través de asistentes de IA (**Antigravity**, **Claude Code**, **Cursor**) como desde la terminal o pipelines CI/CD.
 
@@ -11,7 +11,7 @@ Construido íntegramente con módulos nativos de **Node.js (`v18+`) sin dependen
 1. [Requisitos Previos](#1-requisitos-previos)
 2. [Instalación y Configuración Rápida](#2-instalación-y-configuración-rápida)
 3. [Estructura del Proyecto](#3-estructura-del-proyecto)
-4. [Catálogo de las 8 Skills y Motores CLI](#4-catálogo-de-las-8-skills-y-motores-cli)
+4. [Catálogo de las 9 Skills y Motores CLI](#4-catálogo-de-las-9-skills-y-motores-cli)
 5. [Guía de Uso por Módulo (CLI y Agentes IA)](#5-guía-de-uso-por-módulo-cli-y-agentes-ia)
 6. [Documentación Técnica Detallada](#6-documentación-técnica-detallada)
 
@@ -38,7 +38,7 @@ npm test
 
 ### Instalar las Skills y el Servidor MCP Local en tu IDE / Agente IA
 
-El script [`setup-skills.mjs`](./setup-skills.mjs) instala las 8 skills, las utilidades compartidas (`shared/`), el harness de aprendizaje continuo y el **servidor MCP local (`mcp-server.mjs`)** para todos los asistentes e IDEs de desarrollo con IA:
+El script [`setup-skills.mjs`](./setup-skills.mjs) instala las 9 skills, las utilidades compartidas (`shared/`), el harness de aprendizaje continuo y el **servidor MCP local (`mcp-server.mjs`)** para todos los asistentes e IDEs de desarrollo con IA:
 
 ```bash
 # Instalar para TODOS los IDEs y Agentes IA a la vez (Antigravity, Claude, OpenAI Codex/GPT, Cursor, GitHub Copilot, Windsurf, Cline + Servidor MCP local)
@@ -56,7 +56,7 @@ node setup-skills.mjs --target /ruta/a/tu/proyecto --agent cline        # Cline 
 
 ### Servidor MCP Local (`mcp-server.mjs` — Cero Dependencias, 100% Local `stdio`)
 
-El proyecto incluye [`mcp-server.mjs`](./mcp-server.mjs), un servidor **Model Context Protocol (MCP)** sobre `stdin`/`stdout` (JSON-RPC 2.0) que el IDE arranca automáticamente en segundo plano al abrir la carpeta (gracias a `.vscode/mcp.json`, `.cursor/mcp.json` o `.mcp.json`), exponiendo **20 Tools nativas** (`cpi_inspect_zip`, `cpi_remediate_zip`, `cpi_diff_bundles`, `cpi_validate_groovy`, `cpi_audit_groovy`, `cpi_generate_groovy_template`, `cpi_infer_xsd`, `cpi_validate_xsd`, `cpi_build_mmap`, `cpi_simulate_mmap`, `cpi_validate_xslt`, `cpi_test_regex`, `cpi_pack_mock_suite`, `cpi_build_package`, `cpi_clone_bundle`, `cpi_get_iflow_endpoints`, `cpi_extract_bundle_file`, `cpi_export_technical_doc`, `cpi_export_api_client`, `cpi_build_value_mapping`) y las **8 Skills como Resources/Prompts MCP** sin necesidad de pedir permisos de consola en cada validación:
+El proyecto incluye [`mcp-server.mjs`](./mcp-server.mjs), un servidor **Model Context Protocol (MCP)** sobre `stdin`/`stdout` (JSON-RPC 2.0) que el IDE arranca automáticamente en segundo plano al abrir la carpeta (gracias a `.vscode/mcp.json`, `.cursor/mcp.json` o `.mcp.json`), exponiendo **23 Tools nativas** (`cpi_inspect_zip`, `cpi_remediate_zip`, `cpi_diff_bundles`, `cpi_validate_groovy`, `cpi_audit_groovy`, `cpi_generate_groovy_template`, `cpi_infer_xsd`, `cpi_validate_xsd`, `cpi_build_mmap`, `cpi_simulate_mmap`, `cpi_validate_xslt`, `cpi_test_regex`, `cpi_pack_mock_suite`, `cpi_build_package`, `cpi_clone_bundle`, `cpi_get_iflow_endpoints`, `cpi_extract_bundle_file`, `cpi_export_technical_doc`, `cpi_export_api_client`, `cpi_build_value_mapping`, `cpi_check_naming`) y las **9 Skills como Resources/Prompts MCP** sin necesidad de pedir permisos de consola en cada validación:
 
 ```bash
 # Verificar el servidor MCP local
@@ -73,10 +73,10 @@ Las herramientas MCP solo aceptan rutas dentro del workspace (`CPI_MCP_ROOT`, `C
 sap-cpi-skills-pack/
 ├── README.md                           # Guía principal de instalación y uso
 ├── AGENTS.md / CLAUDE.md               # Harness de ingeniería y aprendizaje continuo (Codex / Antigravity / Claude)
-├── mcp-server.mjs                      # Servidor MCP local (stdio JSON-RPC 2.0, 22 tools + 9 resources)
+├── mcp-server.mjs                      # Servidor MCP local (stdio JSON-RPC 2.0, 23 tools + 10 resources)
 ├── package.json                        # Scripts de verificación (npm test), MCP y demostraciones
 ├── setup-skills.mjs                    # Instalador universal Multi-IDE (Antigravity, Claude, Codex, Cursor, Copilot, Windsurf, Cline)
-├── verify-all.mjs                      # Suite de pruebas integrales de las 8 skills (25 módulos) + servidor MCP
+├── verify-all.mjs                      # Suite de pruebas integrales de las 9 skills (26 módulos) + servidor MCP
 ├── rules/
 │   ├── sap-cpi-continuous-learning.md  # Regla de auto-evolución continua y privacidad estricta
 │   └── sap-cpi-privacy-sanitize.md     # Regla de limpieza reversible de bundles reales (preguntar, limpiar, restaurar)
@@ -101,6 +101,7 @@ sap-cpi-skills-pack/
     ├── sap-cpi-xsd-studio/             # 6. Inferencia XSD 1.0, mapeos gráficos .mmap y simulador de ejecución
     │   └── scripts/                    #    (validate-xsd.mjs, build-mmap.mjs, simulate-mmap.mjs)
     ├── sap-cpi-mock-data-generator/    # 7. Validador de correlación E2E y empaquetador (pack-mock-suite.mjs)
+    ├── sap-cpi-naming-conventions/     # 9. Naming Conventions: comprobador de nombres de artefactos (check-naming.mjs)
     └── sap-cpi-architect/              # 8. Constructor OSGi dual, doc técnica PDF, clientes Postman/OpenAPI y VM
         └── scripts/                    #    (build-cpi-package.mjs, clone-iflow-bundle.mjs, extract-for-docs.mjs,
                                         #     export-api-client.mjs, build-value-mapping.mjs)
@@ -108,7 +109,7 @@ sap-cpi-skills-pack/
 
 ---
 
-## 4. Catálogo de las 8 Skills y Motores CLI
+## 4. Catálogo de las 9 Skills y Motores CLI
 
 | # | Skill | Funcionalidad Principal | Script CLI |
 | :- | :--- | :--- | :--- |
@@ -120,6 +121,7 @@ sap-cpi-skills-pack/
 | **6** | `sap-cpi-xsd-studio` | Infiere esquemas W3C XSD 1.0 a partir de muestras JSON, genera mapeos gráficos **`.mmap` (`<xiObj>`)** sintetizando contenedores padre y **simula localmente la ejecución del mapeo** con payloads XML/JSON reales. | `validate-xsd.mjs`<br>`build-mmap.mjs`<br>`simulate-mmap.mjs` |
 | **7** | `sap-cpi-mock-data-generator` | Valida sintaxis XML/JSON (incluyendo estándares IDoc `EDI_DC40` y OData `$batch`), comprueba la correlación E2E entre múltiples contratos y empaqueta suites `.zip`. | `pack-mock-suite.mjs` |
 | **8** | `sap-cpi-architect` | **Modo 1:** Construye paquetes OSGi `.zip` duales (iFlow + Script Collection). **Modo 2:** Extrae topología y genera **Documento Técnico formal de 8 secciones en PDF y Markdown**. **Modo 3:** Clona y adapta bundles `.zip` de referencia. **Modo 4:** Exporta **colecciones Postman v2.1 y OpenAPI 3.0** con CSRF handshake. **Modo 5:** Construye paquetes OSGi de **Value Mapping**. | `build-cpi-package.mjs`<br>`clone-iflow-bundle.mjs`<br>`extract-for-docs.mjs`<br>`export-api-client.mjs`<br>`build-value-mapping.mjs` |
+| **9** | `sap-cpi-naming-conventions` | Aplica las *Cloud Integration Naming Conventions* del equipo (UpperCamelCase, inglés, sin nombres por defecto): comprueba y propone nombres de paquetes, iFlows, Script Collections, participantes, mappings, Value Mappings, scripts, routers, esquemas, headers/properties, componentes, seguridad, JDBC y variables, y audita los nombres de un `.zip`/`.iflw`. | `check-naming.mjs` |
 
 ---
 

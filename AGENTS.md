@@ -6,7 +6,7 @@ Este archivo actúa como el **Harness de Ingeniería y Aprendizaje Continuo** pa
 
 ## 1. Arquitectura del Ecosistema
 
-El paquete consta de **8 Skills deterministas** sin dependencias externas (`zero-dependency Node.js ES Modules`) y una capa compartida en `shared/`:
+El paquete consta de **9 Skills deterministas** sin dependencias externas (`zero-dependency Node.js ES Modules`) y una capa compartida en `shared/`:
 
 - `shared/zip-utils.mjs`: Empaquetado/desempaquetado ZIP en memoria (DEFLATE/STORE), normalización de `META-INF/MANIFEST.MF` en raíz y plegado RFC 2822 a 72 bytes UTF-8 (`wrapManifestLine72`).
 - `shared/pdf-utils.mjs`: Generador nativo de informes PDF 1.4 (`WinAnsiEncoding`, multipágina, tablas y bloques de código) sin librerías externas.
@@ -18,6 +18,7 @@ El paquete consta de **8 Skills deterministas** sin dependencias externas (`zero
 - `skills/sap-cpi-xsd-studio`: Inferencia multi-muestra y validación XSD 1.0 (`validate-xsd.mjs`), generador de mapeos gráficos (`build-mmap.mjs`) y simulador de ejecución de mapeos gráficos .mmap con payloads XML/JSON (`simulate-mmap.mjs`).
 - `skills/sap-cpi-regex-studio`: Laboratorio Regex Java y expresiones Camel Simple (`test-camel-regex.mjs`).
 - `skills/sap-cpi-mock-data-generator`: Generación de suites de pruebas E2E e integridad referencial (`pack-mock-suite.mjs`).
+- `skills/sap-cpi-naming-conventions`: Convenciones de nomenclatura del equipo (paquetes, iFlows, Script Collections, participantes, mappings, scripts, headers/properties, variables…) y comprobador de nombres (`check-naming.mjs`).
 
 ---
 
@@ -60,3 +61,13 @@ Regla completa: [`rules/sap-cpi-code-documentation.md`](./rules/sap-cpi-code-doc
 2. **Todos los comentarios van en inglés** (etiquetas de la cabecera, Groovydoc, `//` y `<!-- -->`), sea cual sea el idioma de la conversación; `DOC_COMMENT_LANGUAGE` lo comprueba con `--docs`. Documenta con Groovydoc los métodos auxiliares. Los comentarios `//` explican el porqué. No dejes banners, `///`, código comentado ni TODO, y nunca pongas emails, endpoints, IPs ni secretos en comentarios.
 3. Para un script existente, obtén el esqueleto con `validate-groovy.mjs <script> --doc-header` y completa los `TODO` sin inventar contratos.
 4. Valida con `--docs` (`validate-groovy.mjs`, `audit-groovy.mjs`, `validate-xslt.mjs`; `docs: true` en MCP). El resultado debe tener 0 hallazgos CRITICAL/HIGH/MEDIUM.
+
+---
+
+## 5. Nomenclatura de Artefactos (Naming Conventions)
+
+Regla completa: [`rules/sap-cpi-naming-conventions.md`](./rules/sap-cpi-naming-conventions.md).
+
+1. Cualquier nombre de artefacto que crees, renombres o propongas (paquete, iFlow, Script Collection, participante, mapping, Value Mapping, script, router, esquema, header/property, paso, seguridad, JDBC, variable) sigue `skills/sap-cpi-naming-conventions/references/naming-conventions.md`: inglés, UpperCamelCase y sin nombres por defecto.
+2. Valida con `check-naming.mjs` (o MCP `cpi_check_naming`) antes de entregar. No inventes la unidad de negocio.
+3. No renombres lo que ya corre en un tenant sin un plan de migración (ID inmutables, variables que empiezan de cero).

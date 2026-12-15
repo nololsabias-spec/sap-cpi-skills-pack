@@ -57,7 +57,13 @@ const pastedTwice = good.replace("    String number = 'TASK0001'\n", '').replace
 const goodIds = ids(good, 'Selftest.groovy');
 const pastedIds = ids(pastedTwice, 'Selftest.groovy');
 
+// Fixed sleep (LL-044)
+const sleepCode = good.replace("    int limit = 10\n", "    int limit = 10\n    Thread.sleep(20000)\n");
+const sleepIds = ids(sleepCode, 'Selftest.groovy');
+
 console.log(JSON.stringify({
+  sleepFlagged: sleepIds.includes('SLEEP_IN_SCRIPT'),
+  noSleepClean: !goodIds.includes('SLEEP_IN_SCRIPT'),
   pasteDuplicateFlagged: pastedIds.includes('DUPLICATE_LOCAL_VARIABLE'),
   pasteMissingDeclFlagged: pastedIds.includes('UNDECLARED_VARIABLE_READ'),
   goodVarsClean: !goodIds.includes('DUPLICATE_LOCAL_VARIABLE') && !goodIds.includes('UNDECLARED_VARIABLE_READ'),

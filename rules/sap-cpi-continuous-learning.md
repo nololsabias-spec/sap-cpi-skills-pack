@@ -1,6 +1,6 @@
 # Regla de Aprendizaje Continuo y Privacidad — SAP CPI Skills Pack
 
-Esta regla aplica siempre que trabajes con cualquiera de las 8 skills de SAP Cloud Integration (CPI / Integration Suite) o cuando el usuario pruebe, audite, corrija o despliegue artefactos (`.zip`, `.iflw`, `.groovy`, `.mmap`, `.xsd`, `.xsl`) en un tenant de SAP CPI.
+Esta regla aplica siempre que trabajes con cualquiera de las 9 skills de SAP Cloud Integration (CPI / Integration Suite) o cuando el usuario pruebe, audite, corrija o despliegue artefactos (`.zip`, `.iflw`, `.groovy`, `.mmap`, `.xsd`, `.xsl`) en un tenant de SAP CPI.
 
 ## 1. Disparadores de Aprendizaje Continuo (Cuándo se activa)
 

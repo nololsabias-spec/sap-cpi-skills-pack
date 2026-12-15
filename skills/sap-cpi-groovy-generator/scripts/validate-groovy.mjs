@@ -695,6 +695,20 @@ export function lintGroovyScript(code, fileName = 'Script.groovy', options = {})
     );
   }
 
+  // 11f. Fixed sleep in a script (LL-044, MEDIUM): holds the worker thread and is a time-based guess, not a guarantee.
+  //      Use a data margin (window with safety lag) or idempotency instead.
+  if (/\bThread\s*\.\s*sleep\s*\(|(?:^|[\s;{(])sleep\s*\(\s*\d/m.test(codeNoStr)) {
+    addFinding(
+      'MEDIUM',
+      'Performance & Robustez',
+      'SLEEP_IN_SCRIPT',
+      'Espera fija (sleep) dentro del script',
+      'Un `Thread.sleep`/`sleep` mantiene ocupado el hilo del worker y solo es una apuesta de tiempo: no garantiza que el dato ya sea visible en el origen y alarga cada ejecución.',
+      'Cambia la espera por un margen de datos: ventana que termina unos segundos antes de la hora actual (retraso de seguridad), con solape opcional, y evita los duplicados con un Idempotent Process Call.',
+      findLineNumber(/\bThread\s*\.\s*sleep\s*\(|(?:^|[\s;{(])sleep\s*\(\s*\d/m)
+    );
+  }
+
   // 12. Static MessageLogFactory call (MEDIUM -5)
   if (/\bMessageLogFactory\.getMessageLog\b/.test(codeNoStr)) {
     addFinding(

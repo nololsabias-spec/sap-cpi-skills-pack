@@ -20,6 +20,7 @@ import crypto from 'node:crypto';
 import { inspectBundle, buildDemoBundleZipBuffer } from './inspect-iflow-zip.mjs';
 import { writeAuditPdfFile } from '../../../shared/pdf-utils.mjs';
 import { createZipBuffer, readZipEntries } from '../../../shared/zip-utils.mjs';
+import { collectBundleNames } from '../../sap-cpi-naming-conventions/scripts/check-naming.mjs';
 
 function buildDemoTargetBundleZipBuffer() {
   const baseEntries = readZipEntries(buildDemoBundleZipBuffer());
@@ -254,11 +255,26 @@ export function compareIflowBundles(bundlePathA, bundlePathB, options = {}) {
   const stepsDiff = diffMaps(sA.steps, sB.steps, (x, y) => x.type === y.type && x.name === y.name);
   const channelsDiff = diffMaps(sA.channels, sB.channels, (x, y) => x.name === y.name);
 
+  // 6. Persisted variables: a renamed variable, or one that changes between global and local, is a NEW
+  // variable in the tenant and its cursor restarts from the Default. Names only, never values.
+  const variablesDiff = { added: [], removed: [], restartsCursor: false };
+  try {
+    const keyOf = (v) => `${v.scope}:${v.name}`;
+    const vA = new Map(collectBundleNames(entriesA).variables.map((v) => [keyOf(v), v]));
+    const vB = new Map(collectBundleNames(entriesB).variables.map((v) => [keyOf(v), v]));
+    for (const [k, v] of vB) if (!vA.has(k)) variablesDiff.added.push({ name: v.name, scope: v.scope === 'GV' ? 'global' : 'local' });
+    for (const [k, v] of vA) if (!vB.has(k)) variablesDiff.removed.push({ name: v.name, scope: v.scope === 'GV' ? 'global' : 'local' });
+    variablesDiff.restartsCursor = variablesDiff.added.length > 0 && variablesDiff.removed.length > 0;
+  } catch {
+    // The variables section is informative; a bundle that cannot be parsed keeps the rest of the diff.
+  }
+
   const result = {
     bundleA: { name: reportA.fileName, version: reportA.manifestData?.version, score: scoreA },
     bundleB: { name: reportB.fileName, version: reportB.manifestData?.version, score: scoreB },
     scoreDelta,
     manifestDiff,
+    variablesDiff,
     filesDiff: {
       added: addedFiles,
       removed: removedFiles,
@@ -421,6 +437,17 @@ if (isMain) {
       cd.added.forEach((c) => console.log(`  + [CANAL] ${c.name || c.id}`));
       cd.removed.forEach((c) => console.log(`  - [CANAL] ${c.name || c.id}`));
       cd.changed.forEach((c) => console.log(`  ~ [CANAL] ${c.from.name} -> ${c.to.name}`));
+    }
+
+    const vd = result.variablesDiff;
+    if (vd && (vd.added.length > 0 || vd.removed.length > 0)) {
+      console.log('\n--- VARIABLES PERSISTIDAS ---');
+      vd.added.forEach((v) => console.log(`  + [VARIABLE ${v.scope}] ${v.name}`));
+      vd.removed.forEach((v) => console.log(`  - [VARIABLE ${v.scope}] ${v.name}`));
+      if (vd.restartsCursor) {
+        console.log('  ! Una variable renombrada o que cambia entre global y local es una variable NUEVA: su valor empieza en el Default.');
+        console.log('    Antes de desplegar, pon el Default en el cursor actual (Monitor > Manage Variables) y borra la antigua después.');
+      }
     }
 
     const pd = result.parametersDiff;

@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { writeAuditPdfFile } from './shared/pdf-utils.mjs';
-import { extractBundleFile } from './shared/zip-utils.mjs';
+import { extractBundleFile, readZipEntries } from './shared/zip-utils.mjs';
 import { inspectBundle, buildAuditPdfSpec, remediateBundleZip } from './skills/sap-cpi-zip-inspector/scripts/inspect-iflow-zip.mjs';
 import { lintGroovyScript, generateCanonicalGroovyTemplate, normalizeGroovyVersion } from './skills/sap-cpi-groovy-generator/scripts/validate-groovy.mjs';
 import { buildGroovyDocHeader, inferGroovyDocMeta } from './shared/doc-standard.mjs';
@@ -29,6 +29,7 @@ import { exportApiClientArtifacts, extractIflowEndpointsSummary } from './skills
 import { validateAndBuildValueMappingBundle } from './skills/sap-cpi-architect/scripts/build-value-mapping.mjs';
 import { validateXsltStylesheet } from './skills/sap-cpi-xslt-studio/scripts/validate-xslt.mjs';
 import { validateAndTestCamelRegex } from './skills/sap-cpi-regex-studio/scripts/test-camel-regex.mjs';
+import { checkName as checkNamingConvention, checkBundle as checkBundleNaming } from './skills/sap-cpi-naming-conventions/scripts/check-naming.mjs';
 import { validateAndBuildCpiBundles, DEMO_ARCHITECT_SPEC } from './skills/sap-cpi-architect/scripts/build-cpi-package.mjs';
 import { cloneIflowBundleZip, updateScriptCollectionBundleZip } from './skills/sap-cpi-architect/scripts/clone-iflow-bundle.mjs';
 import { sanitizeInputs, restoreInput, loadMap, writeMap, defaultOutPath, defaultMapPath } from './skills/sap-cpi-zip-inspector/scripts/sanitize-iflow-zip.mjs';
@@ -111,7 +112,8 @@ const SKILL_IDS = [
   'sap-cpi-xsd-studio',
   'sap-cpi-xslt-studio',
   'sap-cpi-regex-studio',
-  'sap-cpi-mock-data-generator'
+  'sap-cpi-mock-data-generator',
+  'sap-cpi-naming-conventions'
 ];
 
 export const MCP_TOOLS = [
@@ -303,6 +305,20 @@ export const MCP_TOOLS = [
         noMatchCases: { type: 'array', items: { type: 'string' }, description: 'Textos que deben hacer NO_MATCH.' }
       },
       required: ['pattern']
+    }
+  },
+  {
+    name: 'cpi_check_naming',
+    description:
+      'Comprueba nombres de artefactos de SAP Integration Suite contra las Naming Conventions del equipo (paquete, iFlow, Script Collection, participante, canal, mapping, Value Mapping, script, router, esquema, header, property, componente, seguridad, JDBC, variable), o audita los nombres de un bundle .zip/.iflw. Solo lee nombres, nunca valores de .prop.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', description: 'Tipo de artefacto: package, iflow, script-collection, participant, channel, mapping, value-mapping, script, router, schema, header, property, component, security, jdbc, variable.' },
+        name: { type: 'string', description: 'Nombre a comprobar (con kind).' },
+        iflowName: { type: 'string', description: 'Nombre del iFlow (para comprobar variables).' },
+        filePath: { type: 'string', description: 'Ruta a un bundle .zip o .iflw cuyos nombres se auditan (alternativa a kind y name).' }
+      }
     }
   },
   {
@@ -611,6 +627,17 @@ export function executeMcpTool(name, args = {}) {
         matchCases: args.matchCases || [],
         noMatchCases: args.noMatchCases || []
       });
+    }
+    case 'cpi_check_naming': {
+      if (args.filePath) {
+        const fp = resolveUserPath(args.filePath);
+        const entries = /\.iflw$/i.test(fp)
+          ? [{ path: path.basename(fp), name: path.basename(fp), text: fs.readFileSync(fp, 'utf8') }]
+          : readZipEntries(fp);
+        return checkBundleNaming(entries);
+      }
+      if (!args.kind || args.name === undefined) throw new Error('Indica kind y name, o filePath.');
+      return checkNamingConvention(args.kind, args.name, { iflowName: args.iflowName || '' });
     }
     case 'cpi_build_package': {
       let specObj = args.spec;
@@ -1036,7 +1063,7 @@ if (isMain) {
     const summary = {
       valid:
         initRes?.result?.serverInfo?.name === 'sap-cpi-skills-pack' &&
-        toolsRes?.result?.tools?.length === 22 &&
+        toolsRes?.result?.tools?.length === 23 &&
         resList?.result?.resources?.length >= 8 &&
         parsedCall.totalFiles === 4,
       toolsCount: toolsRes?.result?.tools?.length,
