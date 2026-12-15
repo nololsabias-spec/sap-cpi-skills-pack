@@ -256,3 +256,22 @@ node skills/sap-cpi-zip-inspector/scripts/sanitize-iflow-zip.mjs --restore ./wor
 - La IA **nunca** lee el mapa (`sanitize-map.json` / `*.sanitize-map.json`); está ignorado por Git junto con `*.sanitized.zip` y `*.restored.zip`.
 - Mientras quede algún alias, el inspector reporta `SANITIZED-001` (CRÍTICO) y el empaquetador se niega a generar el bundle.
 - Para comprobar que la limpieza no deja nada sin cubrir, simula antes con `--check` (solo recuentos, no escribe nada) y revisa los recuentos; los nombres propios en texto libre solo se ocultan si están en `--terms`.
+
+---
+
+## Escenario 12: Comprobar y Proponer Nombres según las Naming Conventions
+
+```bash
+# 1. Proponer y validar el nombre de un artefacto nuevo
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs --kind iflow --name "Global_Orders_ERP_to_Queue_v1"
+
+# 2. Auditar los nombres de un bundle existente (resumen por regla)
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs ./MiIflow.zip
+
+# 3. Al subir una versión, revisar si alguna variable persistida cambia de nombre o de ámbito
+node skills/sap-cpi-zip-inspector/scripts/diff-iflow-zip.mjs ./MiIflow_v1.zip ./MiIflow_v2.zip
+```
+
+- Una variable persistida renombrada, o que pasa de global a local, es una variable nueva y su cursor empieza en el `Default`: fíjalo en el valor actual (Monitor > Manage Variables) y borra la antigua después.
+- Los ID son inmutables (paquete, iFlow, Value Mapping): no renombres lo que ya corre en un tenant sin un plan de migración.
+

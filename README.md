@@ -274,6 +274,20 @@ node skills/sap-cpi-mock-data-generator/scripts/pack-mock-suite.mjs --spec ./sui
   node skills/sap-cpi-architect/scripts/build-value-mapping.mjs ./valores.csv --name VM_Estados_S4 --out ./VM_Estados_S4.zip
   ```
 
+### 5.9. Convenciones de Nomenclatura (`sap-cpi-naming-conventions`)
+
+```bash
+# Un nombre suelto (devuelve también el ID que corresponde)
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs --kind iflow --name "Global_Prices_PerClient_v1"
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs --kind variable --name "LV_GlobalOrdersERPtoQueuev1_LastRunTime" --iflow "Global_Orders_ERP_to_Queue_v1"
+
+# Auditar los nombres de un bundle (solo lee nombres, nunca valores de .prop)
+node skills/sap-cpi-naming-conventions/scripts/check-naming.mjs ./MiIflow.zip
+```
+
+- Tipos: `package`, `iflow`, `script-collection`, `participant`, `channel`, `mapping`, `value-mapping`, `script`, `router`, `schema`, `header`, `property`, `component`, `security`, `jdbc`, `variable`. Patrones en [`references/naming-conventions.md`](./skills/sap-cpi-naming-conventions/references/naming-conventions.md).
+- Solo informa: no renombra nada. El inspector lo resume en la sección `5k` y el comparador avisa cuando una variable persistida nueva o renombrada reinicia su cursor.
+
 ---
 
 ## 6. Documentación Técnica Detallada

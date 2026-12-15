@@ -20,7 +20,7 @@ node setup-skills.mjs [--target <directorio>] [--agent all|both|antigravity|clau
 | `--mcp` | Registra automáticamente el servidor MCP local (`node <ruta-absoluta>/.agents/mcp-server.mjs`) en `.mcp.json` y `.cursor/mcp.json`, y con `${workspaceFolder}/.agents/mcp-server.mjs` en `.vscode/mcp.json`. La ruta absoluta evita `CONNECTION_CLOSED` cuando el IDE se abre desde una subcarpeta (Claude Code hereda el `.mcp.json` de carpetas padre). |
 
 ### 1.1b. `mcp-server.mjs` (Servidor MCP Local `stdio` JSON-RPC 2.0)
-Expone los 23 motores deterministas (incluidos `cpi_sanitize_zip` y `cpi_restore_zip`) como herramientas MCP (`tools/list`, `tools/call`) y las 8 `SKILL.md` como recursos y prompts MCP (`resources/list`, `prompts/list`).
+Expone los 23 motores deterministas (incluidos `cpi_sanitize_zip` y `cpi_restore_zip`) como herramientas MCP (`tools/list`, `tools/call`) y las 9 `SKILL.md` como recursos y prompts MCP (`resources/list`, `prompts/list`).
 
 ```bash
 node mcp-server.mjs              # Modo servidor stdio (invocado automáticamente por el IDE)
@@ -38,7 +38,7 @@ node mcp-server.mjs --self-test  # Autoverificación de las 23 tools y 10 resour
 El directorio temporal del sistema siempre está permitido. `setup-skills.mjs --mcp` registra el servidor con ruta absoluta, de modo que arranca aunque el IDE se abra desde otro directorio.
 
 ### 1.2. `verify-all.mjs` (Suite de Auto-Verificación)
-Ejecuta pruebas integrales sobre los 25 módulos deterministas y el servidor MCP creando artefactos sintéticos en memoria/temporal y verificando su salida.
+Ejecuta pruebas integrales sobre los 26 módulos deterministas y el servidor MCP creando artefactos sintéticos en memoria/temporal y verificando su salida.
 
 ```bash
 node verify-all.mjs
@@ -343,7 +343,7 @@ node skills/sap-cpi-architect/scripts/build-value-mapping.mjs --demo [--out <VM_
 
 ---
 
-## 3. Catálogo de Herramientas MCP (20 Tools Nativas)
+## 3. Catálogo de Herramientas MCP (23 Tools Nativas)
 
 Cuando el servidor `mcp-server.mjs` está activo (arrancado por el IDE o cliente MCP vía stdio), se exponen las siguientes herramientas:
 
